@@ -6,9 +6,6 @@ PageZERO agent skills. Install with [vercel-labs/skills](https://github.com/verc
 |-------|-------------|
 | `pr-create` | GitHub PRs with conventional naming |
 | `pr-merge` | Squash-merge current branch PR after checks pass |
-| `component-create` | UI component scaffold (PageZERO layout) |
-| `theme-change` | shadcn/ui OKLCH theme in `apps/core/styles/tailwind.css` |
-| `pagezero-upgrade` | Upgrade a PageZERO-based project to the latest starter |
 
 ## Install
 
