@@ -46,8 +46,18 @@ After prerequisites pass:
 gh pr merge --squash --delete-branch
 ```
 
-2. **Switch back to main and pull latest:**
+`--delete-branch` removes the remote head branch. If this checkout still has that branch, `gh` skips the local delete (and older `gh` may error after a successful GitHub merge). Confirm with `gh pr view --json state`. If `state` is `MERGED`, continue.
+
+2. **Refresh the default branch** where it is already checked out:
 
 ```bash
-git checkout main && git pull
+gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+git worktree list --porcelain
+git rev-parse --show-toplevel
 ```
+
+- Another worktree has the default branch: `git -C <that-path> pull`.
+- This is a linked worktree (`.git` is a file) and no worktree has the default branch: `git fetch origin <default-branch>` and stay on this branch.
+- Otherwise: `git checkout <default-branch> && git pull`.
+
+Leave this worktree in place.
