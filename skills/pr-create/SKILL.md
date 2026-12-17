@@ -3,43 +3,67 @@ name: pr-create
 description: >-
   Create GitHub pull requests following conventional naming patterns, creating a
   branch if needed. Use when the user asks to create or open a PR, submit
-  changes for review, or push work to GitHub.
+  changes for review, or push work to GitHub. In T3 Code, use host PR tools;
+  `gh` is fallback only.
 ---
 
 # Create PR
 
+Prefer host PR tools when they are listed: `pull_request_create` (pushes and
+links). Do not `git push` then `gh pr create`. Use `gh` only when those tools
+are absent (plain Cursor/CLI).
+
 ## Workflow
 
-1. **Check if already on a feature branch.** If the current branch is `main` or `master`, create and switch to a new branch:
+1. **Keep the current feature branch** if HEAD is already a non-default branch
+   with a usable name. Detect the default branch (`git rev-parse --abbrev-ref
+   origin/HEAD`); do not assume `main` only. Create a new branch only when on
+   `main`/`master`/the default:
 
 ```bash
 git checkout -b <type>/<short-description>
 ```
 
-If already on a non-default branch, use it as-is.
+2. **Commit existing changes** (follow repo commit conventions). Do not
+   empty-commit. If there is nothing to commit, open the PR from the commits
+   already on this branch.
 
-2. **Stage and commit changes** (follow repo conventions for commit messages).
+3. **Open the PR** with a conventional title and the body below.
 
-3. **Push the branch:**
+Host tools: call `pull_request_create` with `title` and `body`. It pushes and
+links. Do not push first.
+
+Fallback (no host tools):
 
 ```bash
 git push -u origin HEAD
-```
-
-4. **Create the PR:**
-
-```bash
 gh pr create --title "<type>(<scope>): <description>" --body "$(cat <<'EOF'
 ## Summary
-<bullet points describing the changes>
+- <what changed and why>
+
+## Test plan
+- [ ] <how to verify>
 
 EOF
 )"
 ```
 
+**Body** (host and fallback):
+
+```markdown
+## Summary
+- <what changed and why>
+
+## Test plan
+- [ ] <how to verify>
+```
+
+4. **Unwatch** (`unwatch_pull_request`) before handing back if this thread was
+   watching the PR.
+
 ## Branch Naming
 
-When creating a new branch, use the conventional format:
+When creating a new branch, use:
 
 ```
 <type>/<short-description>
@@ -60,7 +84,7 @@ refactor/extract-payment-service
 
 ## PR Title
 
-Use the [Conventional Commits](https://www.conventionalcommits.org/) format:
+[Conventional Commits](https://www.conventionalcommits.org/) format:
 
 ```
 <type>(<optional-scope>): <description>
@@ -81,8 +105,6 @@ refactor(db): extract query builder utilities
 ```
 
 ## Inferring Type
-
-Pick the type based on the nature of the changes:
 
 | Change | Type |
 |--------|------|
