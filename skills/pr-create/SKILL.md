@@ -3,20 +3,15 @@ name: pr-create
 description: >-
   Create GitHub pull requests following conventional naming patterns, creating a
   branch if needed. Use when the user asks to create or open a PR, submit
-  changes for review, or push work to GitHub. In T3 Code, use host PR tools;
-  `gh` is fallback only.
+  changes for review, or push work to GitHub.
 ---
 
 # Create PR
 
-Prefer host PR tools when they are listed: `pull_request_create` (pushes and
-links). Do not `git push` then `gh pr create`. Use `gh` only when those tools
-are absent (plain Cursor/CLI).
-
 ## Workflow
 
 1. **Keep the current feature branch** if HEAD is already a non-default branch
-   with a usable name. Detect the default branch (`git rev-parse --abbrev-ref
+   with a usable name. Detect the default (`git rev-parse --abbrev-ref
    origin/HEAD`); do not assume `main` only. Create a new branch only when on
    `main`/`master`/the default:
 
@@ -25,15 +20,10 @@ git checkout -b <type>/<short-description>
 ```
 
 2. **Commit existing changes** (follow repo commit conventions). Do not
-   empty-commit. If there is nothing to commit, open the PR from the commits
-   already on this branch.
+   empty-commit. If there is nothing to commit, open the PR from commits already
+   on this branch.
 
-3. **Open the PR** with a conventional title and the body below.
-
-Host tools: call `pull_request_create` with `title` and `body`. It pushes and
-links. Do not push first.
-
-Fallback (no host tools):
+3. **Push and create the PR:**
 
 ```bash
 git push -u origin HEAD
@@ -48,18 +38,11 @@ EOF
 )"
 ```
 
-**Body** (host and fallback):
+If `pull_request_create` is listed, call it with that title and body instead.
+It pushes and links — do not `git push` then `gh pr create`.
 
-```markdown
-## Summary
-- <what changed and why>
-
-## Test plan
-- [ ] <how to verify>
-```
-
-4. **Unwatch** (`unwatch_pull_request`) before handing back if this thread was
-   watching the PR.
+If `unwatch_pull_request` is listed and this thread was watching the PR,
+unwatch before handing back.
 
 ## Branch Naming
 
