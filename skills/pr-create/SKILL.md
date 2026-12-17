@@ -10,36 +10,43 @@ description: >-
 
 ## Workflow
 
-1. **Check if already on a feature branch.** If the current branch is `main` or `master`, create and switch to a new branch:
+1. **Keep the current feature branch** if HEAD is already a non-default branch
+   with a usable name. Detect the default (`git rev-parse --abbrev-ref
+   origin/HEAD`); do not assume `main` only. Create a new branch only when on
+   `main`/`master`/the default:
 
 ```bash
 git checkout -b <type>/<short-description>
 ```
 
-If already on a non-default branch, use it as-is.
+2. **Commit existing changes** (follow repo commit conventions). Do not
+   empty-commit. If there is nothing to commit, open the PR from commits already
+   on this branch.
 
-2. **Stage and commit changes** (follow repo conventions for commit messages).
-
-3. **Push the branch:**
+3. **Push and create the PR:**
 
 ```bash
 git push -u origin HEAD
-```
-
-4. **Create the PR:**
-
-```bash
 gh pr create --title "<type>(<scope>): <description>" --body "$(cat <<'EOF'
 ## Summary
-<bullet points describing the changes>
+- <what changed and why>
+
+## Test plan
+- [ ] <how to verify>
 
 EOF
 )"
 ```
 
+If `pull_request_create` is listed, call it with that title and body instead.
+It pushes and links — do not `git push` then `gh pr create`.
+
+If `unwatch_pull_request` is listed and this thread was watching the PR,
+unwatch before handing back.
+
 ## Branch Naming
 
-When creating a new branch, use the conventional format:
+When creating a new branch, use:
 
 ```
 <type>/<short-description>
@@ -60,7 +67,7 @@ refactor/extract-payment-service
 
 ## PR Title
 
-Use the [Conventional Commits](https://www.conventionalcommits.org/) format:
+[Conventional Commits](https://www.conventionalcommits.org/) format:
 
 ```
 <type>(<optional-scope>): <description>
@@ -81,8 +88,6 @@ refactor(db): extract query builder utilities
 ```
 
 ## Inferring Type
-
-Pick the type based on the nature of the changes:
 
 | Change | Type |
 |--------|------|

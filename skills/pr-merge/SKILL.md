@@ -2,17 +2,23 @@
 name: pr-merge
 description: >-
   Squash-merge the open pull request for the current branch and clean up the
-  branch, only when that PR exists and all checks pass. Use when the user asks
-  to merge a PR, finish a PR, land a PR, or complete a pull request from the
-  branch they are on. Never ask for a PR number; the skill applies only to the
-  PR tied to the checked-out branch.
+  branch, only when that PR exists and the checks that ran succeeded. Use when
+  the user asks to merge a PR, finish a PR, land a PR, or complete a pull
+  request from the branch they are on. Never ask for a PR number; the skill
+  applies only to the PR tied to the checked-out branch.
 ---
 
 # Merge PR
 
-Work **only** with the pull request for the **current branch**. Do not ask for a PR number and do not pass a PR number to `gh` commands—`gh pr view`, `gh pr checks`, and `gh pr merge` all resolve the PR from the branch when run without arguments.
+Work **only** with the pull request for the **current branch**. Do not ask for a
+PR number and do not pass one to `gh` — `gh pr view`, `gh pr checks`, and
+`gh pr merge` resolve the PR from the branch with no arguments.
 
-Do **not** run `gh pr merge` until the prerequisites below succeed. If any step fails, stop and explain what is missing (no PR for this branch, not open, failing or pending checks).
+If host PR tools are listed (`pull_request_read`, `pull_request_merge`,
+`watch_pull_request`, `unwatch_pull_request`), use those instead of the matching
+`gh` commands. Omit `number` unless you just read it from that PR.
+
+Squash-merge only. Do not merge if there is no open PR, or if checks failed.
 
 ## Prerequisites
 
@@ -22,42 +28,65 @@ Do **not** run `gh pr merge` until the prerequisites below succeed. If any step 
 gh pr view --json number,state,url,title
 ```
 
-- If this errors or `state` is not `OPEN`, do not merge. The branch must have an **open** pull request (create or reopen a PR, or checkout the correct branch).
+Or `pull_request_read` with no `number`, if that tool is listed.
 
-### 2. All checks passing
+If this errors or the PR is not open, do not merge.
+
+### 2. Checks that ran succeeded
 
 ```bash
 gh pr checks
 ```
 
-- Exit code **0**: checks are successful; you may merge.
-- Exit code **8**: checks still **pending** — do not merge; use `gh pr checks --watch` until finished, then re-verify.
-- Any other non-zero exit: checks **failed** or errored — do not merge; point the user to the PR URL for details.
+Or `pull_request_read` with `include: ["checks"]`, if that tool is listed.
 
-Use `gh pr checks --required` if you only care about required status checks.
+Do **not** use `gh pr checks --required`. Merge only when the checks that
+**actually ran** succeeded (quality, unit, e2e, migrate, deploy, smoke, review
+bots, etc.) — not GitHub's required subset. Jobs that gate CI may not be marked
+required.
+
+- **Passing**: you may merge.
+- **Pending**: wait until they finish, then re-verify. Do not treat pending as a
+  failed merge. Default: `gh pr checks --watch`. If `watch_pull_request` is
+  listed, call it with `until: "merged"`, end the turn, and squash-merge when
+  woken if checks succeeded — no `--watch`, sleep, or poll loops.
+- **Failed**: do not merge; point at the PR URL.
 
 ## Workflow
 
 After prerequisites pass:
 
-1. **Merge** (PR for the current branch):
+1. **Merge** (current-branch PR):
 
 ```bash
 gh pr merge --squash --delete-branch
 ```
 
-`--delete-branch` removes the remote head branch. If this checkout still has that branch, `gh` skips the local delete (and older `gh` may error after a successful GitHub merge). Confirm with `gh pr view --json state`. If `state` is `MERGED`, continue.
+Or `pull_request_merge` with `method: "squash"` and `expectedHeadSha` from
+`pull_request_read` (`headSha`), if those tools are listed. Do not set
+`auto: true` (it keys off required checks).
 
-2. **Refresh the default branch** where it is already checked out:
+`--delete-branch` removes the remote head. If local delete errors after a
+successful GitHub merge, confirm the PR is merged and continue.
+
+2. **Refresh the default branch** where it is already checked out. Detect it
+   (`git rev-parse --abbrev-ref origin/HEAD`); do not assume `main` only.
 
 ```bash
-gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+git rev-parse --abbrev-ref origin/HEAD
 git worktree list --porcelain
-git rev-parse --show-toplevel
 ```
 
-- Another worktree has the default branch: `git -C <that-path> pull`.
-- This is a linked worktree (`.git` is a file) and no worktree has the default branch: `git fetch origin <default-branch>` and stay on this branch.
-- Otherwise: `git checkout <default-branch> && git pull`.
+- Another worktree already has the default branch: `git -C <that-path> pull --ff-only`
+  (or `git fetch origin <default>`). Do not checkout the default here.
+- Checkout fails because another worktree holds it (`fatal: '<branch>' is
+  already used by worktree at '...'`): same as above. Do not require switching
+  this worktree to the default branch.
+- Linked worktree (`.git` is a file) and no worktree has the default:
+  `git fetch origin <default>` and stay on this branch.
+- Otherwise: `git checkout <default> && git pull`.
 
 Leave this worktree in place.
+
+If `unwatch_pull_request` is listed and this thread was watching the PR,
+unwatch before handing back.
